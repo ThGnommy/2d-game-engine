@@ -73,8 +73,24 @@ void EntityManager::_removeEntityFromSystems(Entity entity) {
 }
 
 void EntityManager::TagEntity(Entity entity, const std::string &tagName) {
-  // if another entity with that tag exist, remove the older one
-  // if that entity had a tag, change it
+  // if this entity had the same tag, do nothing
+  if (auto it{_tagPerEntity.find(entity)}; it != _tagPerEntity.end()) {
+    if (it->second == tagName) {
+      return;
+    }
+
+    const auto &[id, oldTag] = *it;
+    _entityPerTag.erase(oldTag);
+    _tagPerEntity.erase(id);
+  }
+
+  if (auto it{_entityPerTag.find(tagName)}; it != _entityPerTag.end()) {
+
+    const auto &[id, oldTag] = *it;
+    _tagPerEntity.erase(oldTag);
+    _entityPerTag.erase(id);
+  }
+
   _entityPerTag.emplace(tagName, entity);
   _tagPerEntity.emplace(entity, tagName);
 }
