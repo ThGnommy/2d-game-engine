@@ -5,6 +5,8 @@
 #include "Component.h"
 #include <bitset>
 #include <cassert>
+#include <cstddef>
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -14,22 +16,24 @@
 
 class Entity {
 public:
-  bool operator==(const Entity &other) const { return id == other.GetId(); }
+  explicit Entity(int id) : id(id) {}
 
-  bool operator!=(const Entity &other) const { return id != other.GetId(); }
+  int GetId() const { return id; }
 
-  bool operator>(const Entity &other) const { return id > other.GetId(); }
-
-  bool operator<(const Entity &other) const { return id < other.GetId(); }
-
-  Entity &operator=(const Entity &other) = default;
-
-  Entity(int id) : id(id) {};
-
-  int GetId() const;
+  bool operator==(const Entity &other) const { return id == other.id; }
+  bool operator!=(const Entity &other) const { return id != other.id; }
+  bool operator>(const Entity &other) const { return id > other.id; }
+  bool operator<(const Entity &other) const { return id < other.id; }
 
 private:
-  int id{};
+  int id;
+};
+
+template <> struct std::hash<Entity> {
+  std::size_t operator()(const Entity &e) const noexcept {
+    std::hash<int> intHasher{};
+    return intHasher(e.GetId());
+  }
 };
 
 #endif
