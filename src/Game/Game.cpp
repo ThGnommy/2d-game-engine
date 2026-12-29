@@ -2,6 +2,7 @@
 #include "../Components/AnimationComponent.h"
 #include "../Components/BoxColliderComponent.h"
 #include "../Components/CameraFollowComponent.h"
+#include "../Components/FacingDirectionComponent.h"
 #include "../Components/HealthComponent.h"
 #include "../Components/KeyboardControlledComponent.h"
 #include "../Components/ProjectileEmitterComponent.h"
@@ -59,7 +60,7 @@ void Game::Initialize() {
   WindowHeight = displayMode.h;
 
   _window = SDL_CreateWindow(NULL, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WindowWidth, WindowHeight,
-                             SDL_WINDOW_BORDERLESS);
+                             SDL_WINDOW_RESIZABLE);
 
   if (!_window) {
     Logger::Err("Error creating SDL window.");
@@ -119,7 +120,7 @@ void Game::LoadLevel(const int level) {
   EntityManager::Get().AddSystem<ProjectileLifecycleSystem>();
 
   // temp added texture
-  _assetStore->AddTexture(_renderer, "tank-panther-down", "./assets/images/tank-panther-down.png");
+  _assetStore->AddTexture(_renderer, "tank-panther-right", "./assets/images/tank-panther-right.png");
   _assetStore->AddTexture(_renderer, "chopper", "./assets/images/chopper-spritesheet.png");
 
   _assetStore->AddTexture(_renderer, "jungle", "./assets/tilemaps/jungle.png");
@@ -140,6 +141,17 @@ void Game::LoadLevel(const int level) {
   EntityManager::Get().AddComponent<CameraFollowComponent>(chopper);
   EntityManager::Get().AddComponent<ProjectileEmitterComponent>(chopper, glm::vec2(100, 0));
   EntityManager::Get().AddComponent<HealthComponent>(chopper);
+  EntityManager::Get().AddComponent<FacingDirectionComponent>(chopper, EFaceDirection::Up);
+
+  // create tank
+  Entity tank = EntityManager::Get().CreateEntity();
+  EntityManager::Get().AddComponent<TransformComponent>(tank, glm::vec2(500.0, 200.0), glm::vec2(3.0, 3.0), 0);
+  EntityManager::Get().AddComponent<RigidbodyComponent>(tank, glm::vec2(0.0, 0.0));
+  EntityManager::Get().AddComponent<SpriteComponent>(tank, "tank-panther-right", 32, 32, 2);
+  EntityManager::Get().AddComponent<BoxColliderComponent>(tank, 32, 32);
+  EntityManager::Get().AddComponent<ProjectileEmitterComponent>(tank, glm::vec2(100, 0));
+  EntityManager::Get().AddComponent<HealthComponent>(tank);
+  EntityManager::Get().AddComponent<FacingDirectionComponent>(tank, EFaceDirection::Right);
 
   // create radar
   Entity radar = EntityManager::Get().CreateEntity();
@@ -168,6 +180,7 @@ void Game::Update() {
   // Perfom the subscription of the events for all systems
   _getEntityManager().GetSystem<DamageSystem>().SubscribeToEvents(_eventBus);
   _getEntityManager().GetSystem<KeyboardControlSystem>().SubscribeToEvents(_eventBus);
+  _getEntityManager().GetSystem<ProjectileEmitterSystem>().SubscribeToEvents(_eventBus);
 
   // Update the entity manager to process the entities that are waiting to be
   // created/deleted
