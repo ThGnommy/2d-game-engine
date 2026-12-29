@@ -58,8 +58,7 @@ void EntityManager::_addEntityToSystem(Entity entity) {
 
   for (const auto &system : _systems) {
     const auto &systemCompSig{system.second->GetComponentSignature()};
-    bool isInterested{(entityComponentSignature & systemCompSig) ==
-                      systemCompSig};
+    bool isInterested{(entityComponentSignature & systemCompSig) == systemCompSig};
 
     if (isInterested) {
       system.second->AddEntity(entity);
@@ -71,4 +70,11 @@ void EntityManager::_removeEntityFromSystems(Entity entity) {
   for (const auto &system : _systems) {
     system.second->RemoveEntity(entity);
   }
+}
+
+void EntityManager::TagEntity(Entity entity, const std::string &tagName) {
+  // if another entity with that tag exist, remove the older one
+  // if that entity had a tag, change it
+  _entityPerTag.emplace(tagName, entity);
+  _tagPerEntity.emplace(entity, tagName);
 }

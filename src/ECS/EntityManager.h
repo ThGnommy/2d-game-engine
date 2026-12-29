@@ -31,11 +31,9 @@ public:
 
   void DestroyEntity(Entity entity);
 
-  template <typename TSystem, typename... TArgs>
-  void AddSystem(TArgs &&...args) {
+  template <typename TSystem, typename... TArgs> void AddSystem(TArgs &&...args) {
 
-    std::shared_ptr<TSystem> newSystem{
-        std::make_shared<TSystem>(std::forward<TArgs>(args)...)};
+    std::shared_ptr<TSystem> newSystem{std::make_shared<TSystem>(std::forward<TArgs>(args)...)};
     std::type_index index{std::type_index(typeid(TSystem))};
 
     _systems.insert(std::make_pair(index, newSystem));
@@ -56,8 +54,7 @@ public:
     return *(std::static_pointer_cast<TSystem>(system->second));
   }
 
-  template <typename T, typename... TArgs>
-  void AddComponent(Entity entity, TArgs &&...args) {
+  template <typename T, typename... TArgs> void AddComponent(Entity entity, TArgs &&...args) {
     const auto componentId{Component<T>::GetId()};
     const auto entityId{entity.GetId()};
 
@@ -72,8 +69,7 @@ public:
     }
 
     // Gets the pool of component values for the component type
-    std::shared_ptr<Pool<T>> componentPool{
-        std::static_pointer_cast<Pool<T>>(_componentPools[componentId])};
+    std::shared_ptr<Pool<T>> componentPool{std::static_pointer_cast<Pool<T>>(_componentPools[componentId])};
 
     if (entityId >= componentPool->GetSize()) {
       componentPool->Resize(_numEntities);
@@ -88,8 +84,8 @@ public:
     // the bitset to 1
     _entityComponentSignatures[entityId].set(componentId);
 
-    Logger::Log("Component id = " + std::to_string(componentId) +
-                " was added to entity id " + std::to_string(entityId));
+    Logger::Log("Component id = " + std::to_string(componentId) + " was added to entity id " +
+                std::to_string(entityId));
   }
 
   template <typename T> void RemoveComponent(Entity entity) {
@@ -97,8 +93,8 @@ public:
     const auto entityId{entity.GetId()};
     _entityComponentSignatures[entityId].set(componentId, false);
 
-    Logger::Log("Component id = " + std::to_string(componentId) +
-                " was removed from entity id " + std::to_string(entityId));
+    Logger::Log("Component id = " + std::to_string(componentId) + " was removed from entity id " +
+                std::to_string(entityId));
   }
 
   template <typename T> bool HasComponent(Entity entity) {
@@ -111,10 +107,15 @@ public:
   template <typename T> T &GetComponent(Entity entity) const {
     const auto componentId{Component<T>::GetId()};
     const auto entityId{entity.GetId()};
-    const auto component{
-        std::static_pointer_cast<Pool<T>>(_componentPools[componentId])};
+    const auto component{std::static_pointer_cast<Pool<T>>(_componentPools[componentId])};
     return component->Get(entityId);
   }
+
+  // Tag management
+  void TagEntity(Entity entity, const std::string &tagName);
+  bool EntityHasTag(Entity entity, const std::string &tagName) const;
+  Entity GetEntityByTag(const std::string &tagName) const;
+  void RemoveEntityTag(Entity entity);
 
 private:
   EntityManager() = default;
@@ -141,6 +142,14 @@ private:
   std::set<Entity> _entitiesToBeKilled{};
 
   std::deque<int> _freeIds{};
+
+  // Entity tags (at the moment we assume one different tag per entity)
+  std::unordered_map<std::string, Entity> _entityPerTag{};
+  std::unordered_map<Entity, std::string> _tagPerEntity{};
+
+  // Entity groups -> ["group_name": [1, 2, 3, ...]]
+  std::unordered_map<std::string, std::set<Entity>> _entitiesPerGroup{};
+  std::unordered_map<Entity, std::string> _groupPerEntity{};
 };
 
 #endif
